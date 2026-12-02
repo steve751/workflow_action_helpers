@@ -1,0 +1,10 @@
+# Ingestion-source recipe: keeps a structured property on each asset equal to the names of the
+# data products it belongs to. Create the structured property first (string values, multiple
+# cardinality, enabled for the asset types you use), then create this as an ingestion source with
+# this package's zip in Extra Pip Libraries. Start with dry_run: true and read the run log.
+source:
+  type: data-product-name-sync
+  config:
+    structured_property: dataProducts   # a qualified name or a full urn
+    dry_run: true
+    pipeline_name: data-product-name-sync

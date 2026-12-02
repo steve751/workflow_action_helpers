@@ -14,7 +14,9 @@ It also ships standalone `datahub-actions` plugins, which run in a plain Actions
 | --- | --- |
 | `schema_membership_sync` | When a schema is added to (or removed from) a data product, adds (or removes) every dataset in it. See [Schema membership sync](#schema-membership-sync). |
 
-The same action also runs as an ingestion source, `schema-membership-sync`, so it can run on the executor
+| `data_product_name_sync` | When an asset is added to (or removed from) a data product, adds (or removes) the product's name in a structured property on the asset. See [Data product name sync](#data-product-name-sync). |
+
+The same actions also run as ingestion sources, `schema-membership-sync` and `data-product-name-sync`, so it can run on the executor
 next to the engine. See [Run it as an ingestion source](#run-it-as-an-ingestion-source).
 
 ## Layout
@@ -31,6 +33,8 @@ src/steves_workflow_helpers/
   plugins/
     schema_membership_sync.py          datahub-actions Action; never imported by the engine steps
     schema_membership_sync_source.py   ingestion source that runs that action as a pipeline
+    data_product_name_sync.py          datahub-actions Action: data product name -> structured property
+    data_product_name_sync_source.py   ingestion source that runs that action as a pipeline
 examples/              recipes
 scripts/build_zip.py   builds dist/steves-workflow-helpers-<version>.zip
 ```
@@ -82,6 +86,38 @@ stores its read position under; keep it stable and unique per running copy) and 
 `lookback_days` for the event source). Run it once with `dry_run: true` and read the log for
 `[dry run] add N datasets for schema ...`, then set it to `false`.
 
+## Data product name sync
+
+Keeps a structured property on every asset equal to the names of the data products it belongs to.
+`examples/data_product_name_sync_source.yaml` is an ingestion-source recipe (zip in **Extra Pip Libraries**, like the
+schema sync); `examples/data_product_name_sync.yaml` is the same action as a plain `datahub actions` recipe.
+
+```yaml
+source:
+  type: data-product-name-sync
+  config:
+    structured_property: dataProducts   # a qualified name or a full urn
+    dry_run: true
+    pipeline_name: data-product-name-sync
+```
+
+The structured property must already exist, take string values, and be enabled for the asset types you use
+(datasets, containers, ...). Give it **multiple** cardinality if an asset can be in more than one data product; with
+single cardinality an asset keeps only the last name added. The action refuses to start if the property is missing.
+
+- An asset added to a data product gets that product's name added to the property. Names already on the asset
+  (from other products) are kept.
+- An asset removed from a data product loses only that product's name. When the last name goes, the property is
+  removed from the asset.
+- Deleting a data product takes its name off all its assets. Renaming one replaces the old name on its assets.
+- A product with no name uses the id part of its urn.
+- Assets of a type the property is not enabled for are skipped and logged. A failure on one asset is logged and the
+  rest carry on.
+- Only the entry with no attribution is read and written, so values placed by an automation are left alone.
+
+Names are matched exactly, so two data products with the same name share one value: removing an asset from one
+removes the name even if it is still in the other.
+
 ## Add a new step type
 
 1. Copy `actions/log_message.py` to `actions/<your_step>.py`. Keep the logic in a plain function and put the
@@ -108,7 +144,7 @@ On the engine ingestion source, set **Extra Pip Libraries** to the engine plus t
 ```json
 [
   "https://github.com/brock-acryl/datahub-workflow-actions/archive/main.zip",
-  "https://github.com/steve751/workflow_action_helpers/raw/refs/heads/main/dist/steves-workflow-helpers-0.3.3.zip"
+  "https://github.com/steve751/workflow_action_helpers/raw/refs/heads/main/dist/steves-workflow-helpers-0.4.0.zip"
 ]
 ```
 

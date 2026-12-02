@@ -83,3 +83,32 @@ def test_source_without_a_connection_fails_clearly(monkeypatch: pytest.MonkeyPat
     source = SchemaMembershipSyncSource.create({}, SimpleNamespace(graph=None, pipeline_name="x"))
     with pytest.raises(ValueError, match="needs a DataHub connection"):
         list(source.get_workunits())
+
+
+def test_data_product_name_sync_source_builds_a_valid_pipeline() -> None:
+    from steves_workflow_helpers.plugins.data_product_name_sync_source import (
+        DataProductNameSyncSource,
+        DataProductNameSyncSourceConfig,
+        build_pipeline_config as build_name_pipeline,
+    )
+
+    config = DataProductNameSyncSourceConfig.model_validate(
+        {"structured_property": "dataProducts", "dry_run": True}
+    )
+    parsed = PipelineConfig.model_validate(build_name_pipeline(config, {"server": "http://gms"}))
+
+    assert parsed.name == "data-product-name-sync"
+    assert parsed.source.config["topics"] == ["MetadataChangeLog_Versioned_v1"]
+    assert parsed.filter.event == {
+        "entityType": "dataProduct",
+        "aspectName": "dataProductProperties",
+    }
+    assert parsed.action.type == "data_product_name_sync"
+    assert parsed.action.config == {"structured_property": "dataProducts", "dry_run": True}
+
+    with pytest.raises(ValidationError):
+        DataProductNameSyncSourceConfig.model_validate({})
+    source = DataProductNameSyncSource.create(
+        {"structured_property": "dataProducts"}, SimpleNamespace(graph=None, pipeline_name="x")
+    )
+    assert source.label == "data-product-name-sync"

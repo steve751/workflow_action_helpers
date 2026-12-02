@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "steves-workflow-helpers"
-version = "0.3.3"
+version = "0.4.0"
 description = "Helpers, custom step types and datahub-actions plugins for DataHub workflows"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -21,11 +21,13 @@ dev = ["pytest>=8", "acryl-datahub-actions"]
 # is used, so the engine steps do not need acryl-datahub-actions.
 [project.entry-points."datahub_actions.action.plugins"]
 schema_membership_sync = "steves_workflow_helpers.plugins.schema_membership_sync:SchemaMembershipSyncAction"
+data_product_name_sync = "steves_workflow_helpers.plugins.data_product_name_sync:DataProductNameSyncAction"
 
 # Lets an ingestion source say `type: schema-membership-sync`, which runs the action above as a
 # long-lived pipeline on the executor (the same way the workflow engine runs).
 [project.entry-points."datahub.ingestion.source.plugins"]
 schema-membership-sync = "steves_workflow_helpers.plugins.schema_membership_sync_source:SchemaMembershipSyncSource"
+data-product-name-sync = "steves_workflow_helpers.plugins.data_product_name_sync_source:DataProductNameSyncSource"
 
 [tool.setuptools.packages.find]
 where = ["src"]

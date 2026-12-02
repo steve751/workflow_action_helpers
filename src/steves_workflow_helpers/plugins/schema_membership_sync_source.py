@@ -101,19 +101,24 @@ def datahub_client_config(ctx: Any) -> Optional[Dict[str, Any]]:
     return {"server": server, **({"token": token} if token else {})}
 
 
-def build_pipeline_config(
-    config: SchemaMembershipSyncSourceConfig, datahub: Optional[Dict[str, Any]]
+def build_mcl_pipeline_config(
+    *,
+    pipeline_name: str,
+    action_type: str,
+    action_config: Dict[str, Any],
+    cloud_events: Dict[str, Any],
+    datahub: Optional[Dict[str, Any]],
 ) -> Dict[str, Any]:
-    """The datahub-actions pipeline recipe that this source runs."""
+    """A datahub-actions pipeline that feeds data product changes from the metadata change log to an action."""
     return {
-        "name": config.pipeline_name,
+        "name": pipeline_name,
         **({"datahub": datahub} if datahub else {}),
         "source": {
             "type": "datahub-cloud",
             "config": {
                 "topics": [MCL_TOPIC],
                 "event_processing_time_max_duration_seconds": EVENT_PROCESSING_SECONDS,
-                **config.cloud_events,
+                **cloud_events,
             },
         },
         # The action checks entity type and aspect itself; this only spares it unrelated events.
@@ -121,28 +126,43 @@ def build_pipeline_config(
             "event_type": METADATA_CHANGE_LOG_EVENT_V1_TYPE,
             "event": {"entityType": "dataProduct", "aspectName": "dataProductProperties"},
         },
-        "action": {
-            "type": "schema_membership_sync",
-            "config": {
-                "schema_subtypes": list(config.schema_subtypes),
-                "batch_size": config.batch_size,
-                "dry_run": config.dry_run,
-            },
-        },
+        "action": {"type": action_type, "config": action_config},
     }
 
 
-class SchemaMembershipSyncSource(Source):
-    """Long-running: blocks in ``get_workunits`` while the actions pipeline consumes events."""
+def build_pipeline_config(
+    config: SchemaMembershipSyncSourceConfig, datahub: Optional[Dict[str, Any]]
+) -> Dict[str, Any]:
+    """The datahub-actions pipeline recipe that this source runs."""
+    return build_mcl_pipeline_config(
+        pipeline_name=config.pipeline_name,
+        action_type="schema_membership_sync",
+        action_config={
+            "schema_subtypes": list(config.schema_subtypes),
+            "batch_size": config.batch_size,
+            "dry_run": config.dry_run,
+        },
+        cloud_events=config.cloud_events,
+        datahub=datahub,
+    )
 
-    def __init__(self, config: SchemaMembershipSyncSourceConfig, ctx: Any) -> None:
+
+class McLActionSource(Source):
+    """Base for ingestion sources that run one datahub-actions pipeline until stopped.
+
+    Subclasses set ``label`` and implement ``pipeline_config``. The source emits no metadata of
+    its own; the action writes through the executor's DataHub connection.
+    """
+
+    label = "mcl-action"
+
+    def __init__(self, config: Any, ctx: Any) -> None:
         super().__init__(ctx)
         self.config = config
         self.report = SourceReport()
 
-    @classmethod
-    def create(cls, config_dict: dict, ctx: Any) -> "SchemaMembershipSyncSource":
-        return cls(SchemaMembershipSyncSourceConfig.model_validate(config_dict or {}), ctx)
+    def pipeline_config(self, datahub: Dict[str, Any]) -> Dict[str, Any]:
+        raise NotImplementedError
 
     def get_workunits(self) -> Iterable[Any]:
         from datahub_actions.pipeline.pipeline import Pipeline
@@ -151,15 +171,15 @@ class SchemaMembershipSyncSource(Source):
         datahub = datahub_client_config(getattr(self, "ctx", None))
         if not datahub:
             raise ValueError(
-                "schema-membership-sync needs a DataHub connection; none was found on the "
+                f"{self.label} needs a DataHub connection; none was found on the "
                 "ingestion run or in DATAHUB_GMS_URL / DATAHUB_GMS_TOKEN"
             )
-        pipeline_config = build_pipeline_config(self.config, datahub)
+        pipeline_config = self.pipeline_config(datahub)
         logger.info(
-            "schema-membership-sync: starting pipeline %s against %s (subtypes=%s, dry_run=%s)",
-            self.config.pipeline_name,
+            "%s: starting pipeline %s against %s (dry_run=%s)",
+            self.label,
+            pipeline_config["name"],
             datahub.get("server"),
-            self.config.schema_subtypes,
             self.config.dry_run,
         )
         pipeline = Pipeline.create(pipeline_config)
@@ -171,3 +191,14 @@ class SchemaMembershipSyncSource(Source):
 
     def close(self) -> None:
         pass
+
+
+class SchemaMembershipSyncSource(McLActionSource):
+    label = "schema-membership-sync"
+
+    @classmethod
+    def create(cls, config_dict: dict, ctx: Any) -> "SchemaMembershipSyncSource":
+        return cls(SchemaMembershipSyncSourceConfig.model_validate(config_dict or {}), ctx)
+
+    def pipeline_config(self, datahub: Dict[str, Any]) -> Dict[str, Any]:
+        return build_pipeline_config(self.config, datahub)

@@ -1,0 +1,16 @@
+# The same action as a plain `datahub actions -c` recipe. Start with dry_run: true.
+name: data_product_name_sync
+source:
+  type: datahub-cloud
+  config:
+    topics: ["MetadataChangeLog_Versioned_v1"]
+filter:
+  event_type: MetadataChangeLogEvent_v1
+  event:
+    entityType: dataProduct
+    aspectName: dataProductProperties
+action:
+  type: data_product_name_sync
+  config:
+    structured_property: dataProducts   # a qualified name or a full urn
+    dry_run: true
