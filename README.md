@@ -36,7 +36,7 @@ src/steves_workflow_helpers/
     data_product_name_sync.py          datahub-actions Action: data product name -> structured property
     data_product_name_sync_source.py   ingestion source that runs that action as a pipeline
 examples/              recipes
-scripts/build_zip.py   builds dist/steves-workflow-helpers-<version>.zip
+scripts/build_zip.py   builds dist/workflow_action_helpers-<version>.zip
 ```
 
 ## Schema membership sync
@@ -132,7 +132,7 @@ removes the name even if it is still in the other.
 python3 scripts/build_zip.py
 ```
 
-This writes `dist/steves-workflow-helpers-<version>.zip`. The zip holds one top-level directory with
+This writes `dist/workflow_action_helpers-<version>.zip`. The zip holds one top-level directory with
 `pyproject.toml`, `setup.py`, `README.md` and `src/`, which is what pip needs to build and install it.
 `setup.py` adds a `.pth` file to the built wheel; that file imports the package at interpreter start, which
 is what registers the steps with the engine.
@@ -144,7 +144,7 @@ On the engine ingestion source, set **Extra Pip Libraries** to the engine plus t
 ```json
 [
   "https://github.com/brock-acryl/datahub-workflow-actions/archive/main.zip",
-  "https://github.com/steve751/workflow_action_helpers/raw/refs/heads/main/dist/steves-workflow-helpers-0.4.0.zip"
+  "https://github.com/steve751/workflow_action_helpers/raw/refs/heads/main/dist/workflow_action_helpers-0.4.0.zip"
 ]
 ```
 
