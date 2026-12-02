@@ -1,4 +1,4 @@
-# steves-workflow-helpers
+# workflow-action-helpers
 
 Helpers and custom step types for the DataHub workflow actions engine (`datahub-workflow-actions`).
 Installing this package adds its step types to the engine's step catalog, so rules can use them in
@@ -132,7 +132,8 @@ removes the name even if it is still in the other.
 python3 scripts/build_zip.py
 ```
 
-This writes `dist/workflow_action_helpers-<version>.zip`. The zip holds one top-level directory with
+This writes `dist/workflow_action_helpers-<version>.zip`. The file name must match the pip name
+(`workflow-action-helpers`, compared after normalising `_` and `-`), or the installer rejects the zip. The zip holds one top-level directory with
 `pyproject.toml`, `setup.py`, `README.md` and `src/`, which is what pip needs to build and install it.
 `setup.py` adds a `.pth` file to the built wheel; that file imports the package at interpreter start, which
 is what registers the steps with the engine.
@@ -144,14 +145,14 @@ On the engine ingestion source, set **Extra Pip Libraries** to the engine plus t
 ```json
 [
   "https://github.com/brock-acryl/datahub-workflow-actions/archive/main.zip",
-  "https://github.com/steve751/workflow_action_helpers/raw/refs/heads/main/dist/workflow_action_helpers-0.4.0.zip"
+  "https://github.com/steve751/workflow_action_helpers/raw/refs/heads/main/dist/workflow_action_helpers-0.4.1.zip"
 ]
 ```
 
 Save the source and run it once so the executor builds a fresh virtualenv. A step failure message lists
 the known step types; `log_message` should be among them.
 
-The pip name `steves-workflow-helpers` and Python package `steves_workflow_helpers` must stay different
+The pip name `workflow-action-helpers` and Python package `steves_workflow_helpers` must stay different
 from the engine's `datahub-workflow-actions` / `datahub_workflow_actions`; two entries resolving to the same
 pip name fail with a conflicting-URLs error.
 

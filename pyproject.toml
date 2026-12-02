@@ -3,8 +3,8 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "steves-workflow-helpers"
-version = "0.4.0"
+name = "workflow-action-helpers"
+version = "0.4.1"
 description = "Helpers, custom step types and datahub-actions plugins for DataHub workflows"
 readme = "README.md"
 requires-python = ">=3.10"
