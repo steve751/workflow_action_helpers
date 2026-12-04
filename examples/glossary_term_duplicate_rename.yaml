@@ -1,0 +1,16 @@
+# Renames a glossary term to "<name> DUPLICATE" (or DUPLICATE2, ...) when its name is already taken
+# by another glossary term. Start with dry_run: true and read the log for "[dry run]" lines.
+name: glossary_term_duplicate_rename
+source:
+  type: datahub-cloud
+  config:
+    topics: ["MetadataChangeLog_Versioned_v1"]
+filter:
+  event_type: MetadataChangeLogEvent_v1
+  event:
+    entityType: glossaryTerm
+    aspectName: glossaryTermInfo
+action:
+  type: glossary_term_duplicate_rename
+  config:
+    dry_run: true

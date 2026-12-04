@@ -22,6 +22,7 @@ dev = ["pytest>=8", "acryl-datahub-actions"]
 [project.entry-points."datahub_actions.action.plugins"]
 schema_membership_sync = "steves_workflow_helpers.plugins.schema_membership_sync:SchemaMembershipSyncAction"
 data_product_name_sync = "steves_workflow_helpers.plugins.data_product_name_sync:DataProductNameSyncAction"
+glossary_term_duplicate_rename = "steves_workflow_helpers.plugins.glossary_term_duplicate_rename:GlossaryTermDuplicateRenameAction"
 
 # Lets an ingestion source say `type: schema-membership-sync`, which runs the action above as a
 # long-lived pipeline on the executor (the same way the workflow engine runs).

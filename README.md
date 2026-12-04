@@ -15,6 +15,7 @@ It also ships standalone `datahub-actions` plugins, which run in a plain Actions
 | `schema_membership_sync` | When a schema is added to (or removed from) a data product, adds (or removes) every dataset in it. See [Schema membership sync](#schema-membership-sync). |
 
 | `data_product_name_sync` | When an asset is added to (or removed from) a data product, adds (or removes) the product's name in a structured property on the asset. See [Data product name sync](#data-product-name-sync). |
+| `glossary_term_duplicate_rename` | When a glossary term is created or renamed to a name another term already has, renames the new one to `<name> DUPLICATE` (then `DUPLICATE2`, ...). See [Glossary term duplicate rename](#glossary-term-duplicate-rename). |
 
 The same actions also run as ingestion sources, `schema-membership-sync` and `data-product-name-sync`, so it can run on the executor
 next to the engine. See [Run it as an ingestion source](#run-it-as-an-ingestion-source).
@@ -117,6 +118,23 @@ single cardinality an asset keeps only the last name added. The action refuses t
 
 Names are matched exactly, so two data products with the same name share one value: removing an asset from one
 removes the name even if it is still in the other.
+
+## Glossary term duplicate rename
+
+`examples/glossary_term_duplicate_rename.yaml` is a `datahub actions` recipe. It runs on `glossaryTermInfo` changes.
+When a term is created, or renamed, to a name another glossary term already has (ignoring case and surrounding spaces),
+the changed term is renamed instead of removed:
+
+- `Customer` becomes `Customer DUPLICATE`.
+- If that is taken, `Customer DUPLICATE2`, `DUPLICATE3`, and so on.
+- A name that already ends in `DUPLICATE<n>` gets the next number.
+
+The term keeps its urn, so anything attached to it stays attached. Only its display name changes. Editing the description
+of an existing duplicate does not rename it. The rename fires the action again, but the new name is unique, so it stops.
+
+The check reads every glossary term on each relevant change, which is fine for glossaries of a few thousand terms.
+Duplicates that already exist when the action starts are not touched until one of them is renamed. Run it with
+`dry_run: true` first and check the log for `[dry run]` lines.
 
 ## Add a new step type
 
