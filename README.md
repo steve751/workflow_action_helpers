@@ -163,7 +163,7 @@ On the engine ingestion source, set **Extra Pip Libraries** to the engine plus t
 ```json
 [
   "https://github.com/brock-acryl/datahub-workflow-actions/archive/main.zip",
-  "https://github.com/steve751/workflow_action_helpers/raw/refs/heads/main/dist/workflow_action_helpers-0.4.1.zip"
+  "https://github.com/steve751/workflow_action_helpers/raw/refs/heads/main/dist/workflow_action_helpers-0.5.0.zip"
 ]
 ```
 
